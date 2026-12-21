@@ -52,10 +52,10 @@ const DEFAULT_POLICIES = [
       "QuickKart charges a flat ₹40 delivery fee per combined order plus 5% GST on the cart subtotal. Gourmet dining dishes typically arrive in 25 to 35 minutes across Erode (638001), while curated shopping products arrive the same day or next working day.",
   },
   {
-    title: "Supported Payment Methods",
-    category: "Payments",
+    title: "Customer Support & Operating Hours",
+    category: "Support",
     content:
-      "Customers can pay using Cash on Delivery (COD) or Demo UPI during checkout. Demo UPI accepts standard UPI ID formats like name@upi and does not charge real money.",
+      "QuickKart support operates daily from 8:00 AM to 11:00 PM IST. Contact us at aathisakthi1206@gmail.com or +91 9488757560 for urgent order issues in Erode, Tamil Nadu 638001.",
   },
   {
     title: "Order Tracking & Status Stages",

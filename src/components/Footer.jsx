@@ -49,14 +49,20 @@ export default function Footer() {
           </h4>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: "0.85rem" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <MapPin size={15} color="#dfc070" /> Erode, Tamil Nadu 638001
+              <MapPin size={15} color="#dfc070" />  Dharmapuri, Tamil Nadu 635303
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <Phone size={15} color="#dfc070" /> +91 98765 43210
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <Mail size={15} color="#dfc070" /> support@quickkart.app
-            </span>
+            <a
+              href="tel:+919488757560"
+              style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+            >
+              <Phone size={15} color="#dfc070" /> +91 9488757560
+            </a>
+            <a
+              href="mailto:aathisakthi1206@gmail.com"
+              style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+            >
+              <Mail size={15} color="#dfc070" /> aathisakthi1206@gmail.com
+            </a>
           </div>
         </div>
       </div>
