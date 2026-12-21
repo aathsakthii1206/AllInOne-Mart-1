@@ -1,0 +1,102 @@
+export const foodItems = [
+  {
+    id: "f1",
+    type: "food",
+    name: "The Burger Bistro",
+    cuisine: "American, Fast Food",
+    veg: false,
+    deliveryTime: "25 mins",
+    price: 250,
+    priceLabel: "₹250 for two",
+    rating: 4.5,
+    image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&q=80"
+  },
+  {
+    id: "f2",
+    type: "food",
+    name: "Biryani Darbar",
+    cuisine: "North Indian, Biryani",
+    veg: false,
+    deliveryTime: "30 mins",
+    price: 350,
+    priceLabel: "₹350 for two",
+    rating: 4.7,
+    image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=500&q=80"
+  },
+  {
+    id: "f3",
+    type: "food",
+    name: "Pizza Craft",
+    cuisine: "Italian, Woodfired",
+    veg: true,
+    deliveryTime: "20 mins",
+    price: 400,
+    priceLabel: "₹400 for two",
+    rating: 4.4,
+    image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=500&q=80"
+  },
+  {
+    id: "f4",
+    type: "food",
+    name: "Healthy Bowl Co.",
+    cuisine: "Salads, Juices",
+    veg: true,
+    deliveryTime: "22 mins",
+    price: 300,
+    priceLabel: "₹300 for two",
+    rating: 4.6,
+    image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500&q=80"
+  },
+  {
+    id: "f5",
+    type: "food",
+    name: "Kongu Dosa House",
+    cuisine: "South Indian, Breakfast",
+    category: "South Indian",
+    veg: true,
+    deliveryTime: "20 mins",
+    price: 180,
+    priceLabel: "₹180 for two",
+    rating: 4.8,
+    image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=900&q=85"
+  },
+  {
+    id: "f6",
+    type: "food",
+    name: "Coastal Spice Kitchen",
+    cuisine: "South Indian, Seafood",
+    category: "Seafood",
+    veg: false,
+    deliveryTime: "35 mins",
+    price: 420,
+    priceLabel: "₹420 for two",
+    rating: 4.6,
+    image: "https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=900&q=85"
+  },
+  {
+    id: "f7",
+    type: "food",
+    name: "Velvet Spoon Desserts",
+    cuisine: "Desserts, Bakery",
+    category: "Desserts",
+    veg: true,
+    deliveryTime: "25 mins",
+    price: 220,
+    priceLabel: "₹220 for two",
+    rating: 4.7,
+    image: "https://images.unsplash.com/photo-1551024506-0cadafbbeaae?w=900&q=85"
+  },
+  {
+    id: "f8",
+    type: "food",
+    name: "Garden Table",
+    cuisine: "Healthy, Salads",
+    category: "Healthy",
+    veg: true,
+    deliveryTime: "22 mins",
+    price: 280,
+    priceLabel: "₹280 for two",
+    rating: 4.5,
+    image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&q=85"
+  }
+];
