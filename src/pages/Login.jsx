@@ -1,56 +1,56 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Gem, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-function getErrorMessage(error) {
-  const code = error?.code;
+function mapFirebaseError(err) {
+  const code = err?.code || "";
   switch (code) {
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found":
-      return "Invalid email or password. Please try again.";
+      return "Incorrect email or password. Please try again.";
     case "auth/invalid-email":
       return "Please enter a valid email address.";
-    case "auth/email-already-in-use":
-      return "This email is already registered. Please login instead.";
-    case "auth/weak-password":
-      return "Password is too weak. Use at least 6 characters.";
     case "auth/operation-not-allowed":
     case "auth/configuration-not-found":
-      return "Enable Email/Password sign-in in Firebase Authentication for quick-kart-eb6ab.";
+      return "Enable Email/Password Sign-in in Firebase Console (quick-kart-eb6ab -> Authentication).";
     case "auth/unauthorized-domain":
-      return "Add this site to Firebase Authentication's authorized domains.";
+      return "This domain is not authorized inside Firebase Authentication settings.";
     case "auth/too-many-requests":
-      return "Too many failed attempts. Please wait a few minutes.";
+      return "Too many attempts. Please wait a few minutes and try again.";
     case "auth/network-request-failed":
-      return "Network error. Check your internet connection and try again.";
+      return "Network error. Check your internet connection and retry.";
     case "permission-denied":
-      return "Firestore blocked this request. Check that the Firestore Security Rules are published.";
+      return "Firestore permission denied. Publish updated firestore.rules in quick-kart-eb6ab.";
     default:
-      return `Login failed: ${code || error?.message || "Unknown error"}`;
+      return err?.code || err?.message || "Sign in failed. Please try again.";
   }
 }
 
 export default function Login() {
-  const { login, resetPassword } = useAuth();
+  const { currentUser, isAdmin, loading, login, resetPassword } = useAuth();
   const navigate = useNavigate();
 
-  const [isResetMode, setIsResetMode] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [info, setInfo] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const isValidEmail = (val) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+  if (!loading && !submitting && currentUser) {
+    return <Navigate to={isAdmin ? "/admin" : "/"} replace />;
+  }
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
+    setInfo("");
 
-    if (!isValidEmail(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return setError("Please enter a valid email address.");
     }
     if (password.length < 6) {
@@ -59,12 +59,11 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      const { role } = await login(email.trim(), password);
-      navigate(role === "admin" ? "/admin" : "/");
+      const { role } = await login(email, password);
+      navigate(role === "admin" ? "/admin" : "/", { replace: true });
     } catch (err) {
       console.error("Login error:", err);
-      setError(getErrorMessage(err));
-    } finally {
+      setError(mapFirebaseError(err));
       setSubmitting(false);
     }
   };
@@ -72,40 +71,86 @@ export default function Login() {
   const handleReset = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
+    setInfo("");
 
-    if (!isValidEmail(email.trim())) {
-      return setError("Please enter your registered email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return setError("Enter your registered email address first.");
     }
 
     setSubmitting(true);
     try {
-      await resetPassword(email.trim());
-      setSuccess("Password reset link sent! Check your inbox or spam folder.");
+      await resetPassword(email);
+      setInfo("Password reset link sent to your email.");
     } catch (err) {
-      console.error("Password reset error:", err);
-      setError(getErrorMessage(err));
+      console.error("Reset password error:", err);
+      setError(mapFirebaseError(err));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap auth-wrap-full">
       <div className="auth-card">
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+          <div className="logo">
+            <span className="logo-icon">
+              <Gem size={20} />
+            </span>
+            <span className="logo-text-group">
+              <span className="logo-brand">QUICKKART</span>
+              <span className="logo-sub">Superapp</span>
+            </span>
+          </div>
+        </div>
+
         <h1 className="auth-title">
-          {isResetMode ? "Reset Password" : "Welcome Back"}
+          {resetMode ? "Reset Password" : "Welcome Back"}
         </h1>
         <p className="auth-sub">
-          {isResetMode
-            ? "Enter your email to get a password reset link"
-            : "Login to continue ordering food & shopping"}
+          {resetMode
+            ? "Enter your account email to receive a reset link"
+            : "Sign in to access dining, tech & order tracking"}
         </p>
 
         {error && <div className="alert-box alert-err">{error}</div>}
-        {success && <div className="alert-box alert-ok">{success}</div>}
+        {info && <div className="alert-box alert-ok">{info}</div>}
 
-        {!isResetMode ? (
+        {resetMode ? (
+          <form onSubmit={handleReset} noValidate>
+            <div className="form-group">
+              <label>Email Address</label>
+              <input
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-gold"
+              style={{ width: "100%", padding: 12, marginBottom: 14 }}
+              disabled={submitting}
+            >
+              {submitting ? "Sending Link..." : "Send Reset Link"}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-outline-gold"
+              style={{ width: "100%", padding: 10 }}
+              onClick={() => {
+                setResetMode(false);
+                setError("");
+                setInfo("");
+              }}
+            >
+              <ArrowLeft size={15} /> Back to Sign In
+            </button>
+          </form>
+        ) : (
           <form onSubmit={handleLogin} noValidate>
             <div className="form-group">
               <label>Email Address</label>
@@ -114,26 +159,27 @@ export default function Login() {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                required
+                autoComplete="email"
               />
             </div>
 
             <div className="form-group">
               <label>Password</label>
-              <div className="pass-box">
+              <div className="password-field">
                 <input
                   type={showPass ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
-                  className="pass-toggle"
-                  onClick={() => setShowPass(!showPass)}
+                  className="password-toggle"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label={showPass ? "Hide password" : "Show password"}
                 >
-                  {showPass ? "Hide" : "Show"}
+                  {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
             </div>
@@ -141,64 +187,46 @@ export default function Login() {
             <div style={{ textAlign: "right", marginBottom: 16 }}>
               <button
                 type="button"
-                className="text-link-btn"
                 onClick={() => {
-                  setIsResetMode(true);
+                  setResetMode(true);
                   setError("");
-                  setSuccess("");
+                  setInfo("");
+                }}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "var(--gold)",
+                  fontSize: "0.8rem",
+                  cursor: "pointer",
+                  fontFamily: "inherit",
                 }}
               >
-                Forgot Password?
+                Forgot password?
               </button>
             </div>
 
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{ width: "100%" }}
+              className="btn btn-gold"
+              style={{ width: "100%", padding: 12 }}
               disabled={submitting}
             >
-              {submitting ? "Signing in..." : "Login"}
+              {submitting ? "Signing In..." : "Sign In"}
             </button>
 
-            <p className="auth-switch">
-              New here? <Link to="/register">Create an account</Link>
-            </p>
-          </form>
-        ) : (
-          <form onSubmit={handleReset} noValidate>
-            <div className="form-group">
-              <label>Registered Email</label>
-              <input
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: "100%", marginBottom: 10 }}
-              disabled={submitting}
-            >
-              {submitting ? "Sending..." : "Send Reset Link"}
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-outline-gold"
-              style={{ width: "100%" }}
-              onClick={() => {
-                setIsResetMode(false);
-                setError("");
-                setSuccess("");
+            <p
+              style={{
+                textAlign: "center",
+                fontSize: "0.84rem",
+                color: "var(--muted)",
+                marginTop: 18,
               }}
             >
-              Back to Login
-            </button>
+              New to QuickKart?{" "}
+              <Link to="/register" style={{ color: "var(--gold)", fontWeight: 600 }}>
+                Create an account
+              </Link>
+            </p>
           </form>
         )}
       </div>

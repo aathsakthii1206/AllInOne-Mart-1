@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { auth, db } from "../firebase";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -8,92 +7,92 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "../firebase";
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Listen for login / logout changes
+  const fetchUserProfile = useCallback(async (uid) => {
+    try {
+      const snap = await getDoc(doc(db, "users", uid));
+      return snap.exists() ? { uid: snap.id, ...snap.data() } : null;
+    } catch (err) {
+      console.error("Failed to fetch user profile:", err);
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       if (user) {
-        try {
-          const snap = await getDoc(doc(db, "users", user.uid));
-          setUserProfile(snap.exists() ? snap.data() : null);
-        } catch (err) {
-          console.error("Profile fetch error:", err);
-          setUserProfile(null);
-        }
+        const profile = await fetchUserProfile(user.uid);
+        setUserProfile(profile);
       } else {
         setUserProfile(null);
       }
       setLoading(false);
     });
     return unsubscribe;
-  }, []);
+  }, [fetchUserProfile]);
 
-  // Register: Auth handles password; Firestore stores ONLY profile info (never password)
   const register = async ({ name, email, phone, address, password }) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
     const profileData = {
       uid: cred.user.uid,
-      name,
-      email,
-      phone,
-      address,
-      role: "customer", // Always customer by default
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: phone.trim(),
+      address: address.trim(),
+      role: "customer",
       createdAt: serverTimestamp(),
     };
     await setDoc(doc(db, "users", cred.user.uid), profileData);
-    setUserProfile(profileData);
+    setUserProfile({ ...profileData, createdAt: null });
     return cred.user;
   };
 
-  // Login & return role for redirect
   const login = async (email, password) => {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    let profile = null;
-    try {
-      const snap = await getDoc(doc(db, "users", cred.user.uid));
-      profile = snap.exists() ? snap.data() : null;
-    } catch (err) {
-      console.error("Login profile fetch error:", err);
-    }
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+    const profile = await fetchUserProfile(cred.user.uid);
     setUserProfile(profile);
-    return { user: cred.user, role: profile?.role || "customer" };
+    const role = String(profile?.role || "customer").trim().toLowerCase();
+    return { user: cred.user, role };
   };
 
-  const logout = () => signOut(auth);
+  const logout = async () => {
+    await signOut(auth);
+    setUserProfile(null);
+  };
 
-  const resetPassword = (email) => sendPasswordResetEmail(auth, email);
+  const resetPassword = (email) => sendPasswordResetEmail(auth, email.trim());
 
   const refreshProfile = async () => {
-    if (!currentUser) return;
-    const snap = await getDoc(doc(db, "users", currentUser.uid));
-    if (snap.exists()) setUserProfile(snap.data());
+    if (!auth.currentUser) return null;
+    const profile = await fetchUserProfile(auth.currentUser.uid);
+    setUserProfile(profile);
+    return profile;
   };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        currentUser,
-        userProfile,
-        isAdmin: userProfile?.role === "admin",
-        loading,
-        register,
-        login,
-        logout,
-        resetPassword,
-        refreshProfile,
-      }}
-    >
-      {!loading && children}
-    </AuthContext.Provider>
-  );
+  const isAdmin = String(userProfile?.role || "").trim().toLowerCase() === "admin";
+
+  const value = {
+    currentUser,
+    userProfile,
+    loading,
+    isAdmin,
+    register,
+    login,
+    logout,
+    resetPassword,
+    refreshProfile,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

@@ -1,99 +1,99 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Gem, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
+function mapRegisterError(err) {
+  const code = err?.code || "";
+  switch (code) {
+    case "auth/email-already-in-use":
+      return "An account with this email already exists. Please sign in instead.";
+    case "auth/weak-password":
+      return "Password is too weak. Use at least 6 characters.";
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/operation-not-allowed":
+    case "auth/configuration-not-found":
+      return "Enable Email/Password Sign-in in Firebase Console (quick-kart-eb6ab -> Authentication).";
+    case "auth/unauthorized-domain":
+      return "This domain is not authorized inside Firebase Authentication settings.";
+    case "auth/network-request-failed":
+      return "Network error. Check your internet connection and retry.";
+    case "permission-denied":
+      return "Firestore permission denied. Publish updated firestore.rules in quick-kart-eb6ab.";
+    default:
+      return err?.code || err?.message || "Registration failed. Please try again.";
+  }
+}
+
 export default function Register() {
-  const { register } = useAuth();
+  const { currentUser, isAdmin, loading, register } = useAuth();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    address: "",
-    password: "",
-    confirmPassword: "",
-  });
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  if (!loading && !submitting && currentUser) {
+    return <Navigate to={isAdmin ? "/admin" : "/"} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (form.name.trim().length < 2) {
-      return setError("Please enter your full name.");
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    if (name.trim().length < 2) return setError("Enter your full name (min 2 characters).");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return setError("Please enter a valid email address.");
     }
-    if (!/^\d{10}$/.test(form.phone.trim())) {
-      return setError("Please enter a valid 10-digit phone number.");
+    if (!/^\d{10}$/.test(phone.trim())) {
+      return setError("Enter a valid 10-digit phone number.");
     }
-    if (form.address.trim().length < 8) {
-      return setError("Please enter your full delivery address.");
+    if (address.trim().length < 8) {
+      return setError("Please enter a complete delivery address.");
     }
-    if (form.password.length < 6) {
+    if (password.length < 6) {
       return setError("Password must be at least 6 characters.");
     }
-    if (form.password !== form.confirmPassword) {
+    if (password !== confirmPassword) {
       return setError("Passwords do not match.");
     }
 
     setSubmitting(true);
     try {
-      await register({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        address: form.address.trim(),
-        password: form.password,
-      });
-      navigate("/");
+      await register({ name, email, phone, address, password });
+      navigate("/", { replace: true });
     } catch (err) {
-      console.error("Registration error:", err);
-      if (err.code === "auth/email-already-in-use") {
-        setError("This email is already registered. Please login instead.");
-      } else if (err.code === "auth/weak-password") {
-        setError("Password is too weak. Use at least 6 characters.");
-      } else if (err.code === "auth/invalid-email") {
-        setError("Please enter a valid email address.");
-      } else if (
-        err.code === "auth/invalid-credential" ||
-        err.code === "auth/wrong-password" ||
-        err.code === "auth/user-not-found"
-      ) {
-        setError("Invalid email or password. Please try again.");
-      } else if (
-        err.code === "auth/operation-not-allowed" ||
-        err.code === "auth/configuration-not-found"
-      ) {
-        setError("Enable Email/Password sign-in in Firebase Authentication (quick-kart-eb6ab).");
-      } else if (err.code === "auth/unauthorized-domain") {
-        setError("Add this site to Firebase Authentication's authorized domains.");
-      } else if (err.code === "auth/too-many-requests") {
-        setError("Too many attempts. Wait a few minutes and try again.");
-      } else if (err.code === "auth/network-request-failed") {
-        setError("Network error. Check your internet connection and try again.");
-      } else if (err.code === "permission-denied") {
-        setError("Firebase created the account but Firestore blocked saving its profile. Publish the Firestore Security Rules.");
-      } else {
-        setError(`Registration failed: ${err.code || err.message || "Unknown error"}`);
-      }
-    } finally {
+      console.error("Register error:", err);
+      setError(mapRegisterError(err));
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="auth-wrap">
-      <div className="auth-card">
+    <div className="auth-wrap auth-wrap-full">
+      <div className="auth-card" style={{ maxWidth: 480 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+          <div className="logo">
+            <span className="logo-icon">
+              <Gem size={20} />
+            </span>
+            <span className="logo-text-group">
+              <span className="logo-brand">QUICKKART</span>
+              <span className="logo-sub">Superapp</span>
+            </span>
+          </div>
+        </div>
+
         <h1 className="auth-title">Create Account</h1>
-        <p className="auth-sub">Join QuickKart for food delivery & shopping</p>
+        <p className="auth-sub">Join QuickKart for gourmet dining & curated shopping</p>
 
         {error && <div className="alert-box alert-err">{error}</div>}
 
@@ -101,11 +101,9 @@ export default function Register() {
           <div className="form-group">
             <label>Full Name</label>
             <input
-              name="name"
-              placeholder="Enter your name"
-              value={form.name}
-              onChange={handleChange}
-              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your full name"
             />
           </div>
 
@@ -113,11 +111,9 @@ export default function Register() {
             <label>Email Address</label>
             <input
               type="email"
-              name="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              value={form.email}
-              onChange={handleChange}
-              required
             />
           </div>
 
@@ -125,61 +121,75 @@ export default function Register() {
             <label>Phone Number (10 digits)</label>
             <input
               type="tel"
-              name="phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               placeholder="9876543210"
-              value={form.phone}
-              onChange={handleChange}
-              required
             />
           </div>
 
           <div className="form-group">
             <label>Delivery Address</label>
             <textarea
-              name="address"
               rows="2"
-              placeholder="House no, street, city, pincode"
-              value={form.address}
-              onChange={handleChange}
-              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Street, area, city, pincode"
             />
           </div>
 
-          <div className="form-group">
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="Minimum 6 characters"
-              value={form.password}
-              onChange={handleChange}
-              required
-            />
-          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div className="form-group">
+              <label>Password</label>
+              <div className="password-field">
+                <input
+                  type={showPass ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 6 chars"
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPass((v) => !v)}
+                  aria-label="Toggle password visibility"
+                >
+                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
 
-          <div className="form-group">
-            <label>Confirm Password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Re-enter password"
-              value={form.confirmPassword}
-              onChange={handleChange}
-              required
-            />
+            <div className="form-group">
+              <label>Confirm Password</label>
+              <input
+                type={showPass ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+              />
+            </div>
           </div>
 
           <button
             type="submit"
-            className="btn btn-primary"
-            style={{ width: "100%" }}
+            className="btn btn-gold"
+            style={{ width: "100%", padding: 12, marginTop: 6 }}
             disabled={submitting}
           >
-            {submitting ? "Creating Account..." : "Register"}
+            {submitting ? "Creating Account..." : "Create Account"}
           </button>
 
-          <p className="auth-switch">
-            Already have an account? <Link to="/login">Login</Link>
+          <p
+            style={{
+              textAlign: "center",
+              fontSize: "0.84rem",
+              color: "var(--muted)",
+              marginTop: 18,
+            }}
+          >
+            Already have an account?{" "}
+            <Link to="/login" style={{ color: "var(--gold)", fontWeight: 600 }}>
+              Sign in
+            </Link>
           </p>
         </form>
       </div>

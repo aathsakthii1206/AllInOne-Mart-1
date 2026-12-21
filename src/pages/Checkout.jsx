@@ -59,115 +59,164 @@ function CheckoutForm({ currentUser, userProfile, cart, cartTotal, clearCart, on
       const docRef = await addDoc(collection(db, "orders"), orderData);
       clearCart();
       onOrderSuccess(docRef.id, paymentMethod);
-    } catch (orderError) {
-      console.error("Order placement error:", orderError);
-      setError(
-        orderError.code === "permission-denied"
-          ? "Firestore blocked this order. Check the published Firestore Security Rules."
-          : `Could not place order (${orderError.code || "unknown error"}). Check your connection and try again.`
-      );
+    } catch {
+      setError("Could not place order. Check your connection or Firestore Security Rules.");
     } finally {
       setPlacing(false);
     }
   };
 
   return (
-    <div className="container page-shell">
-      <header className="page-heading">
-        <p className="eyebrow">One last step</p>
-        <h1>Checkout</h1>
-      </header>
+    <div className="container" style={{ padding: "34px 22px 60px" }}>
+      <h1
+        style={{
+          fontFamily: "var(--font-serif)",
+          color: "var(--gold)",
+          fontSize: "1.8rem",
+          marginBottom: 24,
+        }}
+      >
+        Checkout
+      </h1>
 
-      <div className="checkout-layout">
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
+          gap: 24,
+          alignItems: "start",
+        }}
+      >
         <form
           onSubmit={handleConfirmOrder}
           noValidate
-          className="surface-panel checkout-form"
+          style={{
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            padding: 24,
+            boxShadow: "var(--shadow)",
+          }}
         >
-          <h2>Delivery Details</h2>
+          <h2 style={{ color: "var(--text)", fontSize: "1.1rem", marginBottom: 16 }}>
+            Delivery Details
+          </h2>
           {error && <div className="alert-box alert-err">{error}</div>}
 
           <div className="form-group">
-            <label htmlFor="checkout-name">Full Name</label>
-            <input id="checkout-name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <label>Full Name</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
 
           <div className="form-group">
-            <label htmlFor="checkout-phone">Phone Number (10 digits)</label>
-            <input id="checkout-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            <label>Phone Number (10 digits)</label>
+            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
           </div>
 
           <div className="form-group">
-            <label htmlFor="checkout-address">Delivery Address</label>
-            <textarea id="checkout-address" rows="3" value={address} onChange={(e) => setAddress(e.target.value)} required />
+            <label>Delivery Address</label>
+            <textarea rows="3" value={address} onChange={(e) => setAddress(e.target.value)} required />
           </div>
 
-          <h2 className="checkout-section-title">Payment Method</h2>
-          <div className="payment-options">
+          <h2 style={{ color: "var(--text)", fontSize: "1.1rem", margin: "22px 0 12px" }}>
+            Payment Method
+          </h2>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
             <button
               type="button"
               onClick={() => setPaymentMethod("Cash on Delivery")}
-              className={`payment-option${paymentMethod === "Cash on Delivery" ? " selected" : ""}`}
+              className={paymentMethod === "Cash on Delivery" ? "btn btn-gold" : "btn btn-outline-gold"}
+              style={{ flex: 1 }}
             >
-              <Wallet size={18} /> Cash on Delivery
+              <Wallet size={17} /> Cash on Delivery
             </button>
 
             <button
               type="button"
               onClick={() => setPaymentMethod("Demo UPI")}
-              className={`payment-option${paymentMethod === "Demo UPI" ? " selected" : ""}`}
+              className={paymentMethod === "Demo UPI" ? "btn btn-gold" : "btn btn-outline-gold"}
+              style={{ flex: 1 }}
             >
-              <Smartphone size={18} /> Demo UPI
+              <Smartphone size={17} /> Demo UPI
             </button>
           </div>
 
           {paymentMethod === "Demo UPI" && (
             <div className="form-group">
-              <label htmlFor="checkout-upi">Enter Demo UPI ID (no real money charged)</label>
+              <label>Enter Demo UPI ID (no real money charged)</label>
               <input
-                id="checkout-upi"
                 placeholder="example@upi"
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
-                required
               />
             </div>
           )}
 
           <button
             type="submit"
-            className="btn btn-primary"
+            className="btn btn-gold"
+            style={{ width: "100%", padding: 12, fontSize: "0.96rem", marginTop: 8 }}
             disabled={placing}
           >
             {placing ? "Placing Order..." : `Confirm Order • ₹${grandTotal}`}
           </button>
         </form>
 
-        <aside className="surface-panel checkout-summary">
-          <h2>Items ({cart.length})</h2>
+        <div
+          style={{
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            borderRadius: 16,
+            padding: 24,
+            boxShadow: "var(--shadow)",
+          }}
+        >
+          <h2 style={{ color: "var(--gold)", fontFamily: "var(--font-serif)", fontSize: "1.15rem", marginBottom: 16 }}>
+            Items ({cart.length})
+          </h2>
           {cart.map((item) => (
-            <div key={item.id} className="summary-row">
-              <span>{item.name} × {item.qty}</span>
+            <div
+              key={item.id}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                gap: 10,
+                marginBottom: 10,
+                fontSize: "0.9rem",
+              }}
+            >
+              <span style={{ color: "var(--muted)" }}>
+                {item.name} × {item.qty}
+              </span>
               <strong>₹{item.price * item.qty}</strong>
             </div>
           ))}
-          <div className="summary-row">
+          <hr style={{ border: "none", borderTop: "1px solid var(--border-subtle)", margin: "14px 0" }} />
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: "0.9rem" }}>
             <span style={{ color: "var(--muted)" }}>Subtotal</span>
             <span>₹{cartTotal}</span>
           </div>
-          <div className="summary-row">
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: "0.9rem" }}>
             <span style={{ color: "var(--muted)" }}>Delivery Fee</span>
             <span>₹{deliveryFee}</span>
           </div>
-          <div className="summary-row">
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, fontSize: "0.9rem" }}>
             <span style={{ color: "var(--muted)" }}>GST (5%)</span>
             <span>₹{gst}</span>
           </div>
-          <div className="summary-total">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              fontWeight: 800,
+              fontSize: "1.15rem",
+              color: "var(--gold-bright)",
+            }}
+          >
             <span>Total Payable</span>
             <span>₹{grandTotal}</span>
           </div>
-        </aside>
+        </div>
       </div>
     </div>
   );
@@ -182,18 +231,32 @@ export default function Checkout() {
 
   if (orderInfo) {
     return (
-      <div className="container empty-state order-confirmation">
-        <CheckCircle2 size={64} className="success-icon" />
-        <h1>Order Confirmed!</h1>
-        <p>
-          Order ID: <strong>#{orderInfo.id.slice(0, 8).toUpperCase()}</strong>
-        </p>
-        <p>
-          Payment Mode: <strong>{orderInfo.paymentMethod}</strong>
-        </p>
-        <div className="empty-state-actions">
-          <Link to="/orders" className="btn btn-primary">Track My Orders</Link>
-          <Link to="/" className="btn btn-outline-gold">Back to Home</Link>
+      <div className="container" style={{ padding: "80px 22px", textAlign: "center" }}>
+        <div
+          style={{
+            maxWidth: 460,
+            margin: "0 auto",
+            background: "var(--card)",
+            border: "1px solid var(--border)",
+            borderRadius: 18,
+            padding: "44px 28px",
+            boxShadow: "var(--shadow)",
+          }}
+        >
+          <CheckCircle2 size={60} color="#4ade80" style={{ margin: "0 auto 14px" }} />
+          <h1 style={{ fontFamily: "var(--font-serif)", color: "var(--gold)", marginBottom: 8 }}>
+            Order Confirmed
+          </h1>
+          <p style={{ color: "var(--muted)", margin: "10px 0 6px" }}>
+            Order ID: <strong style={{ color: "var(--text)" }}>#{orderInfo.id.slice(0, 8).toUpperCase()}</strong>
+          </p>
+          <p style={{ color: "var(--muted)", marginBottom: 24 }}>
+            Payment Mode: <strong style={{ color: "var(--text)" }}>{orderInfo.paymentMethod}</strong>
+          </p>
+          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+            <Link to="/orders" className="btn btn-gold">Track My Orders</Link>
+            <Link to="/" className="btn btn-outline-gold">Back to Home</Link>
+          </div>
         </div>
       </div>
     );
@@ -201,12 +264,12 @@ export default function Checkout() {
 
   if (cart.length === 0) {
     return (
-      <div className="container empty-state">
-        <h2>No items to checkout</h2>
-        <p>
+      <div className="container" style={{ padding: "80px 22px", textAlign: "center" }}>
+        <h2 style={{ color: "var(--text)" }}>No items to checkout</h2>
+        <p style={{ color: "var(--muted)", margin: "10px 0 20px" }}>
           Add items to your cart first.
         </p>
-        <button onClick={() => navigate("/")} className="btn btn-primary">
+        <button onClick={() => navigate("/")} className="btn btn-gold">
           Browse Items
         </button>
       </div>
@@ -215,7 +278,7 @@ export default function Checkout() {
 
   return (
     <CheckoutForm
-      key={userProfile ? userProfile.uid || "loaded" : "empty"}
+      key={userProfile?.uid || currentUser?.uid || "checkout"}
       currentUser={currentUser}
       userProfile={userProfile}
       cart={cart}

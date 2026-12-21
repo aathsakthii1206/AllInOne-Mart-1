@@ -1,48 +1,52 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
+  Gem,
   MapPin,
   Search,
-  ShoppingCart,
-  User,
-  Gem,
-  LogOut,
   Package,
+  User,
+  LogOut,
+  ShoppingCart,
   ShieldCheck,
 } from "lucide-react";
-import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 
 export default function Navbar() {
-  const { cartCount, cartTotal } = useCart();
   const { currentUser, userProfile, isAdmin, logout } = useAuth();
+  const { cartCount, cartTotal } = useCart();
+  const location = useLocation();
   const navigate = useNavigate();
-  const [searchText, setSearchText] = useState("");
 
-  const categories = [
-    { label: "Home", to: "/" },
-    { label: "Gourmet Dining", to: "/food" },
-    { label: "Online Shopping", to: "/products" },
-    { label: "Flagship Tech", to: "/products?q=Phone" },
-    { label: "My Orders", to: "/orders" },
-  ];
+  const [queryText, setQueryText] = useState("");
+
+  const firstName =
+    userProfile?.name?.trim().split(/\s+/)[0] ||
+    currentUser?.email?.split("@")[0] ||
+    "Account";
 
   const handleSearch = (e) => {
     e.preventDefault();
-    if (!searchText.trim()) return;
-    navigate(`/products?q=${encodeURIComponent(searchText.trim())}`);
+    const trimmed = queryText.trim();
+    if (trimmed) {
+      navigate(`/products?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/products");
+    }
   };
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
-  const firstName = userProfile?.name?.split(" ")[0] || "Account";
+  const isTechLink =
+    location.pathname === "/products" && location.search.includes("q=Phone");
 
   return (
-    <header className="navbar">
-      <div className="container nav-top">
+    <header className="site-header">
+      <div className="container navbar">
         <Link to="/" className="logo">
           <span className="logo-icon">
             <Gem size={19} />
@@ -53,66 +57,101 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <div className="deliver-box">
-          <MapPin size={15} color="#dfc070" />
-          <div>
+        <Link to="/profile" className="loc-btn" title="Update delivery address">
+          <MapPin size={16} color="#dfc070" />
+          <span>
             <small>Deliver to:</small>
             <strong>Erode, 638001 ▾</strong>
-          </div>
-        </div>
+          </span>
+        </Link>
 
         <form className="search-bar" onSubmit={handleSearch}>
           <input
             type="text"
+            value={queryText}
+            onChange={(e) => setQueryText(e.target.value)}
             placeholder="Search gourmet dining, tech, watches & essentials..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
           />
-          <button type="submit" className="search-btn" aria-label="Search">
+          <button type="submit" className="search-submit" aria-label="Search">
             <Search size={16} />
           </button>
         </form>
 
         <div className="nav-actions">
-          {currentUser ? (
-            <>
-              <Link to="/orders" className="nav-act-item">
-                <Package size={15} /> <span>Orders</span>
-              </Link>
-              <Link to="/profile" className="nav-act-item">
-                <User size={15} /> <span>{firstName}</span>
-              </Link>
-              {isAdmin && (
-                <Link to="/admin" className="nav-act-item nav-act-admin">
-                  <ShieldCheck size={15} /> <span>Admin</span>
-                </Link>
-              )}
-              <button onClick={handleLogout} className="nav-act-item nav-act-logout">
-                <LogOut size={15} /> <span>Logout</span>
-              </button>
-            </>
-          ) : (
-            <Link to="/login" className="btn btn-gold" style={{ padding: "7px 16px", fontSize: "0.82rem" }}>
-              Login
+          <Link to="/orders" className="nav-link">
+            <Package size={16} />
+            <span>Orders</span>
+          </Link>
+
+          <Link to="/profile" className="nav-link">
+            <User size={16} />
+            <span>{firstName}</span>
+          </Link>
+
+          {isAdmin && (
+            <Link to="/admin" className="nav-link nav-link-admin">
+              <ShieldCheck size={16} />
+              <span>Admin</span>
             </Link>
           )}
 
-          <Link to="/cart" className="nav-cart-link">
+          <button type="button" className="nav-logout" onClick={handleLogout}>
+            <LogOut size={16} />
+            <span>Logout</span>
+          </button>
+
+          <Link to="/cart" className="cart-pill">
             <ShoppingCart size={16} />
             <span>
-              Cart ({cartCount}){cartTotal > 0 ? ` • ₹${cartTotal}` : ""}
+              Cart ({cartCount}){cartCount > 0 ? ` • ₹${cartTotal}` : ""}
             </span>
           </Link>
         </div>
       </div>
 
-      <nav className="cat-strip" aria-label="Categories">
-        <div className="container cat-strip-inner">
-          {categories.map((cat) => (
-            <NavLink key={cat.label} to={cat.to} className="cat-strip-link">
-              {cat.label}
-            </NavLink>
-          ))}
+      <nav className="nav-strip" aria-label="Store categories">
+        <div className="nav-strip-inner">
+          <Link
+            to="/"
+            className={`strip-link${location.pathname === "/" ? " active" : ""}`}
+          >
+            Home
+          </Link>
+          <Link
+            to="/food"
+            className={`strip-link${location.pathname === "/food" ? " active" : ""}`}
+          >
+            Gourmet Dining
+          </Link>
+          <Link
+            to="/products"
+            className={`strip-link${
+              location.pathname === "/products" && !isTechLink ? " active" : ""
+            }`}
+          >
+            Online Shopping
+          </Link>
+          <Link
+            to="/products?q=Phone"
+            className={`strip-link${isTechLink ? " active" : ""}`}
+          >
+            Flagship Tech
+          </Link>
+          <Link
+            to="/orders"
+            className={`strip-link${location.pathname === "/orders" ? " active" : ""}`}
+          >
+            My Orders
+          </Link>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className={`strip-link${location.pathname === "/admin" ? " active" : ""}`}
+              style={{ color: "var(--gold-bright)" }}
+            >
+              Admin Dashboard
+            </Link>
+          )}
         </div>
       </nav>
     </header>

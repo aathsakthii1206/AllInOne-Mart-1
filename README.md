@@ -24,8 +24,9 @@ function to answer questions. It does not read customer or order records.
 To configure and deploy the assistant:
 
 1. Select the Firebase project for this app with `firebase use <project-id>`.
-2. Set the Gemini API key as a Firebase Functions secret:
-   `firebase functions:secrets:set GEMINI_API_KEY`
+2. Set the Gemini API key and model in `functions/.env`:
+   `GEMINI_API_KEY=...`
+   `GEMINI_MODEL=...`
 3. Install the function dependencies if needed:
    `npm install --prefix functions`
 4. Deploy the callable:
